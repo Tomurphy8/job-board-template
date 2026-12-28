@@ -31,14 +31,13 @@ jobs:
       - name: Tests
         run: node --test tests/*.test.mjs
 
-      - name: Check this is a private copy with a profile
-        run: |
-          if [ ! -f profile.json ]; then
-            echo "No profile.json in this repo. Open the repo in Claude Code and say: Set up my job board."
-            exit 1
-          fi
+      # The shared template has no profile.json, so it runs the tests only.
+      - name: No profile yet
+        if: hashFiles('profile.json') == ''
+        run: echo "::notice::No profile.json yet. Open this repo in Claude Code and say Set up my job board."
 
       - name: Scan
+        if: hashFiles('profile.json') != ''
         env:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
@@ -46,6 +45,7 @@ jobs:
         run: node scraper/run.mjs
 
       - name: Commit data when roles changed
+        if: hashFiles('profile.json') != ''
         run: |
           # generatedAt and lastChecked change on every run, so ignore lines that differ only there.
           if git diff --quiet -I '"generatedAt"' -I '"lastChecked"' -- data/ && [ -z "$(git ls-files --others --exclude-standard -- data/)" ]; then
@@ -59,5 +59,5 @@ jobs:
           git push
 
       - name: Telegram digest
-        if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: hashFiles('profile.json') != '' && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
         run: node scripts/telegram-digest.mjs
