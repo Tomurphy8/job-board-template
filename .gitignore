@@ -1,0 +1,18 @@
+node_modules/
+public/
+.vercel/
+.env
+.env.*
+*.local
+*.tmp
+.DS_Store
+
+# Your CV never goes in git, in any copy of this repo.
+cv/
+
+# Template guard. Your own answers and scan results stay out of the shared template.
+# In YOUR private copy, Claude removes this block (CLAUDE.md step 5) so the daily scan can save them.
+profile.json
+companies.json
+watchlist.json
+data/

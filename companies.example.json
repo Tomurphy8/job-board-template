@@ -1,0 +1,11 @@
+[
+  { "name": "Accurx", "ats": "ashby", "slug": "accurx", "domain": "accurx.com", "sector": "Healthcare" },
+  { "name": "Cera", "ats": "smartrecruiters", "slug": "ceracare", "domain": "ceracare.co.uk", "sector": "Healthcare" },
+  { "name": "Deliveroo", "ats": "greenhouse", "slug": "deliveroo", "domain": "deliveroo.co.uk" },
+  { "name": "IVC Evidensia", "ats": "lever", "slug": "ivcevidensia", "domain": "ivcevidensia.co.uk", "sector": "Healthcare" },
+  { "name": "Macmillan Cancer Support", "ats": "teamtailor", "slug": "macmillan", "domain": "macmillan.org.uk", "sector": "Charity" },
+  { "name": "Monzo", "ats": "greenhouse", "slug": "monzo", "domain": "monzo.com" },
+  { "name": "Multiverse", "ats": "ashby", "slug": "multiverse", "domain": "multiverse.io", "sector": "Education" },
+  { "name": "Oviva", "ats": "ashby", "slug": "oviva", "domain": "oviva.com", "sector": "Healthcare" },
+  { "name": "Priory", "ats": "pinpoint", "slug": "priorygroup", "domain": "priorygroup.com", "sector": "Healthcare" }
+]

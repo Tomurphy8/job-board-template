@@ -1,0 +1,18 @@
+{
+  "name": "personal-job-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A private daily job board built from your CV and public job feeds. Never submits applications.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "scan": "node scraper/run.mjs",
+    "explain": "node scraper/run.mjs --explain --no-watchlist",
+    "verify": "node scraper/verify-companies.mjs",
+    "discover": "node scraper/discover-companies.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "digest": "node scripts/telegram-digest.mjs --dry-run",
+    "leak-scan": "node scripts/leak-scan.mjs"
+  }
+}

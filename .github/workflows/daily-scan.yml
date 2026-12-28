@@ -1,0 +1,63 @@
+name: Daily job scan
+
+on:
+  schedule:
+    - cron: '15 5 * * *' # 05:15 UTC every day
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Optional. Add these in Settings > Secrets and variables > Actions. The scan skips what is missing.
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SITE_HOST: ${{ vars.SITE_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: node --test tests/*.test.mjs
+
+      - name: Check this is a private copy with a profile
+        run: |
+          if [ ! -f profile.json ]; then
+            echo "No profile.json in this repo. Open the repo in Claude Code and say: Set up my job board."
+            exit 1
+          fi
+
+      - name: Scan
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          REED_API_KEY: ${{ secrets.REED_API_KEY }}
+        run: node scraper/run.mjs
+
+      - name: Commit data when roles changed
+        run: |
+          # generatedAt and lastChecked change on every run, so ignore lines that differ only there.
+          if git diff --quiet -I '"generatedAt"' -I '"lastChecked"' -- data/ && [ -z "$(git ls-files --others --exclude-standard -- data/)" ]; then
+            echo "No change in roles"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "Daily scan $(date -u +%Y-%m-%d)"
+          git push
+
+      - name: Telegram digest
+        if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        run: node scripts/telegram-digest.mjs

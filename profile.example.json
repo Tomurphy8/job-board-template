@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "boardTitle": "Alex's job board",
+  "roles": [
+    { "title": "Office Manager", "synonyms": ["Office Administrator", "Office Coordinator", "Workplace Manager", "Workplace Coordinator", "Office and Facilities Manager"] },
+    { "title": "Operations Coordinator", "synonyms": ["Operations Administrator", "Business Support Officer", "Administration Officer"] }
+  ],
+  "adjacentTitles": ["Executive Assistant", "Operations Manager"],
+  "titleExclude": ["intern", "internship", "apprentice", "apprenticeship", "trainee", "graduate", "engineer", "developer", "software"],
+  "seniority": {
+    "prefer": ["senior", "lead"],
+    "avoid": ["junior", "head of", "director", "vice president", "vp", "chief"]
+  },
+  "keywords": {
+    "mustHave": [],
+    "nice": ["facilities", "health and safety", "onboarding", "Microsoft Office", "Xero", "suppliers", "budget"],
+    "exclude": ["commission only", "self employed", "unpaid", "voluntary role"]
+  },
+  "languages": ["English"],
+  "homeCountry": "United Kingdom",
+  "locations": [
+    { "name": "Manchester", "match": ["manchester", "salford", "trafford", "stockport", "media city"], "priority": 1 },
+    { "name": "North West", "match": ["bolton", "bury", "oldham", "rochdale", "wigan", "warrington", "altrincham"], "priority": 2 }
+  ],
+  "remote": { "accept": true, "only": false, "priority": 2, "regions": ["united kingdom", "uk", "england", "emea", "europe", "worldwide", "anywhere"] },
+  "otherLocations": "drop",
+  "travel": "some",
+  "drives": true,
+  "hours": "full-time",
+  "temporary": "ok",
+  "pay": { "currency": "GBP", "floor": 30000, "highPay": 45000, "dropBelowFloor": false },
+  "sectors": [
+    { "name": "Healthcare", "match": ["healthcare", "health care", "hospital", "clinic", "nhs", "patients"], "points": 12 },
+    { "name": "Education", "match": ["education", "school", "university", "college", "learning"], "points": 10 },
+    { "name": "Charity", "match": ["charity", "non profit", "nonprofit", "not for profit", "foundation"], "points": 10, "extraTitles": ["Volunteer Coordinator"] }
+  ],
+  "companyTiers": { "1": ["Example Health Trust"], "2": [] },
+  "sources": { "aggregators": true, "adzuna": true, "reed": true, "teachingVacancies": false, "nhsJobs": false, "maxAgeDays": 45 },
+  "ratings": { "glassdoor": true, "repvue": false },
+  "workdaySearches": []
+}

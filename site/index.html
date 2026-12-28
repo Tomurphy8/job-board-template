@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job board</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="tjbkit-site" content="1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3eee5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1217" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<script src="/theme.js"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to roles</a>
+
+<header class="mast">
+  <div class="mast-inner">
+    <a class="mark" href="#board" id="mark" aria-label="Job board">
+      <span class="mark-a" id="mark-a">Job</span><span class="mark-b" id="mark-b">board</span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#board" data-tab="board">Board <span class="tab-n" id="tab-new" hidden></span></a>
+      <a href="#tracker" data-tab="tracker">Tracker <span class="tab-n muted" id="tab-tracked"></span></a>
+      <a href="#watchlist" data-tab="watchlist">Watchlist <span class="tab-n" id="tab-watch" hidden></span></a>
+      <a href="#profile" data-tab="profile">Profile</a>
+      <a href="#setup" data-tab="setup">Setup <span class="tab-dot" id="setup-dot" hidden></span></a>
+    </nav>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch colour theme">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18V3Z"/><circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+  </div>
+  <p class="edition" id="edition"></p>
+</header>
+
+<main id="main">
+  <!-- BOARD -->
+  <section class="view" id="view-board" aria-labelledby="board-h">
+    <h1 class="sr-only" id="board-h">Roles ranked by fit</h1>
+    <dl class="figures" id="figures">
+      <div class="fig"><dt>Live roles</dt><dd id="fg-live">0</dd></div>
+      <div class="fig fig-hot"><dt>New since last visit</dt><dd id="fg-new">0</dd></div>
+      <div class="fig"><dt>In play</dt><dd id="fg-play">0</dd></div>
+      <div class="fig"><dt>Careers pages changed</dt><dd id="fg-watch">0</dd></div>
+    </dl>
+    <section class="brief" id="since" aria-labelledby="since-h" hidden></section>
+
+    <div class="board">
+      <aside class="filters" id="filters" aria-label="Filters">
+        <div class="filters-head">
+          <h2 class="kicker">Filters</h2>
+          <button type="button" class="link-btn" id="f-reset">Reset</button>
+        </div>
+        <label class="field">
+          <span class="lab">Search</span>
+          <span class="search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input type="search" id="f-q" autocomplete="off" spellcheck="false" placeholder="Company, title, keyword">
+          </span>
+        </label>
+        <fieldset class="field"><legend class="lab">Location</legend><div class="chips" id="f-loc"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Work pattern</legend><div class="chips" id="f-mode"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Hours</legend><div class="chips" id="f-hours"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Sector</legend><div class="chips" id="f-sector"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Added</legend><div class="chips" id="f-added"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Source</legend><div class="chips" id="f-source"></div></fieldset>
+        <fieldset class="field"><legend class="lab">Tracker</legend><div class="chips" id="f-status"></div></fieldset>
+        <fieldset class="field" id="f-rating-wrap"><legend class="lab">Rating at least</legend><div class="chips" id="f-rating"></div></fieldset>
+        <label class="field">
+          <span class="lab">Minimum fit <output id="f-min-out">0</output></span>
+          <input type="range" id="f-min" min="0" max="90" step="5" value="0">
+        </label>
+        <div class="field toggles">
+          <label class="toggle"><input type="checkbox" id="f-new"><span>New since last visit</span></label>
+          <label class="toggle"><input type="checkbox" id="f-salary"><span>Pay shown in the advert</span></label>
+          <label class="toggle"><input type="checkbox" id="f-highpay"><span>High pay, highest first</span></label>
+          <label class="toggle"><input type="checkbox" id="f-hide"><span>Hide applied and rejected</span></label>
+          <label class="toggle" id="f-hasratings-wrap"><input type="checkbox" id="f-hasratings"><span>Has ratings</span></label>
+        </div>
+        <button type="button" class="btn primary sheet-done" id="f-done">Show <span id="f-done-n">0</span> roles</button>
+      </aside>
+
+      <div class="list-wrap">
+        <div class="list-bar">
+          <button type="button" class="btn ghost filters-open" id="filters-open" aria-controls="filters" aria-expanded="false">Filters <span id="f-active-count"></span></button>
+          <p class="count" id="count" aria-live="polite"></p>
+          <label class="sort"><span class="sr-only">Sort by</span><select id="f-sort"></select></label>
+        </div>
+        <ol class="jobs" id="jobs" aria-label="Roles"></ol>
+        <div class="empty" id="empty" hidden>
+          <p class="empty-t">No roles match these filters.</p>
+          <button type="button" class="btn" id="empty-reset">Clear filters</button>
+        </div>
+        <div class="empty" id="load-error" hidden>
+          <p class="empty-t">The role list did not load.</p>
+          <p class="muted" id="load-error-msg"></p>
+          <button type="button" class="btn" id="retry">Try again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACKER -->
+  <section class="view" id="view-tracker" aria-labelledby="tracker-h" hidden>
+    <div class="view-head">
+      <h1 id="tracker-h" class="h1">Tracker</h1>
+      <button type="button" class="btn" id="csv-btn">Export CSV</button>
+    </div>
+    <div class="track-cols" id="track-cols"></div>
+    <div class="empty" id="track-empty" hidden>
+      <p class="empty-t">Nothing tracked yet.</p>
+      <p class="muted">Save a role from the board to start the list.</p>
+      <a class="btn" href="#board">Open the board</a>
+    </div>
+  </section>
+
+  <!-- WATCHLIST -->
+  <section class="view" id="view-watchlist" aria-labelledby="watch-h" hidden>
+    <div class="view-head">
+      <h1 id="watch-h" class="h1">Watchlist</h1>
+      <p class="muted small" id="watch-meta"></p>
+    </div>
+    <p class="lede">Employers whose jobs page the scan checks each day. Open any page marked Changed and look for a new role.</p>
+    <ol class="watch" id="watch-list" aria-label="Watched careers pages"></ol>
+    <div class="empty" id="watch-empty" hidden>
+      <p class="empty-t">No pages on the watchlist yet.</p>
+      <p class="muted">Ask Claude to add an employer's jobs page to watchlist.json. The next scan checks it.</p>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view narrow" id="view-profile" aria-labelledby="profile-h" hidden>
+    <h1 id="profile-h" class="h1">Profile</h1>
+    <p class="note">Stored in this browser only. Clearing site data deletes it.</p>
+    <form id="profile-form" class="form" autocomplete="on">
+      <div class="grid2">
+        <label class="field"><span class="lab">First name</span><input name="firstName" autocomplete="given-name"></label>
+        <label class="field"><span class="lab">Last name</span><input name="lastName" autocomplete="family-name"></label>
+        <label class="field"><span class="lab">Email</span><input name="email" type="email" autocomplete="email"></label>
+        <label class="field"><span class="lab">Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+        <label class="field"><span class="lab">LinkedIn URL</span><input name="linkedin" inputmode="url" autocomplete="url" placeholder="https://www.linkedin.com/in/…"></label>
+        <label class="field"><span class="lab">Location</span><input name="location" autocomplete="address-level2"></label>
+        <label class="field"><span class="lab">Current employer</span><input name="currentCompany" autocomplete="organization"></label>
+        <label class="field"><span class="lab">Current title</span><input name="currentTitle" autocomplete="organization-title"></label>
+      </div>
+      <label class="field"><span class="lab">Right to work</span><input name="rightToWork" placeholder="For example: British citizen"></label>
+      <div class="grid2">
+        <label class="field"><span class="lab">Notice period</span><input name="noticePeriod" placeholder="For example: One month"></label>
+        <label class="field"><span class="lab">Salary expectation</span><input name="salary" placeholder="For example: £32,000"></label>
+      </div>
+      <label class="field">
+        <span class="lab">Cover letter template</span>
+        <textarea name="letterTemplate" id="letter-template" rows="14" spellcheck="true"></textarea>
+      </label>
+      <p class="muted small">The board puts the role and employer in place of {title} and {company}, and your name in place of {name}. Write only true facts from your CV.</p>
+
+      <div class="cv-box" id="cv-box">
+        <div>
+          <p class="lab">CV</p>
+          <p class="cv-name" id="cv-name">No CV uploaded</p>
+        </div>
+        <div class="cv-actions">
+          <label class="btn"><input type="file" id="cv-input" accept=".pdf,.doc,.docx,application/pdf" hidden>Upload CV</label>
+          <button type="button" class="btn ghost" id="cv-remove" hidden>Remove</button>
+        </div>
+      </div>
+      <p class="muted small">PDF or Word, up to 3 MB.</p>
+
+      <div class="form-foot">
+        <button type="submit" class="btn primary">Save profile</button>
+        <span class="saved-msg" id="profile-saved" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- SETUP -->
+  <section class="view narrow" id="view-setup" aria-labelledby="setup-h" hidden>
+    <h1 id="setup-h" class="h1">One-click apply</h1>
+    <p class="lede">Do these four steps once in each browser you apply from.</p>
+    <ol class="steps">
+      <li class="step" id="step-1">
+        <span class="step-n">1</span>
+        <div>
+          <h2 class="h2">Install a userscript manager</h2>
+          <p>Tampermonkey for Chrome, Edge or Safari. Violentmonkey for Firefox.</p>
+          <p class="links"><a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">tampermonkey.net</a> <a href="https://violentmonkey.github.io/get-it/" target="_blank" rel="noopener">violentmonkey.github.io</a></p>
+        </div>
+      </li>
+      <li class="step" id="step-2">
+        <span class="step-n">2</span>
+        <div>
+          <h2 class="h2">Install the autofill script</h2>
+          <p>The manager opens an install screen. Click Install, then reload this page.</p>
+          <p><a class="btn primary" href="/autofill.user.js">Install autofill script</a></p>
+          <p class="status" id="st-script"></p>
+        </div>
+      </li>
+      <li class="step" id="step-3">
+        <span class="step-n">3</span>
+        <div>
+          <h2 class="h2">Fill in your profile</h2>
+          <p>Name, email, phone and LinkedIn go into every form.</p>
+          <p><a class="btn" href="#profile">Open profile</a></p>
+          <p class="status" id="st-profile"></p>
+        </div>
+      </li>
+      <li class="step" id="step-4">
+        <span class="step-n">4</span>
+        <div>
+          <h2 class="h2">Upload your CV</h2>
+          <p>The script attaches it to the CV field on the application form.</p>
+          <p class="status" id="st-cv"></p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="howto">
+      <h2 class="kicker">On an application form</h2>
+      <p>Press <b>Fill application</b> at the bottom right. Check each field, finish anything outlined in red, then submit it yourself.</p>
+    </div>
+
+    <div class="bookmarklet">
+      <h2 class="h2">No extensions allowed?</h2>
+      <p>Drag this button to your bookmarks bar. On a form, click the bookmark to fill text fields. Attach the CV by hand.</p>
+      <p><a class="btn" id="bm-link" href="#setup">Fill (bookmarklet)</a></p>
+      <p class="muted small">Drag it again after you change your profile.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ROLE MEMO DRAWER -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+  <header class="d-head">
+    <div class="d-score"><span class="d-score-n" id="d-score"></span><span class="d-score-l">fit</span></div>
+    <div class="d-titles">
+      <p class="d-company" id="d-company"></p>
+      <h2 class="d-title" id="d-title"></h2>
+      <p class="d-meta" id="d-meta"></p>
+    </div>
+    <button type="button" class="icon-btn" id="d-close" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div class="d-body">
+    <ul class="reasons" id="d-reasons"></ul>
+
+    <div class="comp" id="d-comp"></div>
+
+    <section class="d-sec" aria-labelledby="d-ratings-h" id="d-ratings-sec">
+      <h3 class="kicker" id="d-ratings-h">Ratings</h3>
+      <div class="ratings" id="d-ratings"></div>
+    </section>
+
+    <section class="d-sec">
+      <h3 class="kicker">Status</h3>
+      <div class="status-row" role="group" aria-label="Tracker status" id="d-status"></div>
+      <label class="field d-notes">
+        <span class="lab">Notes</span>
+        <textarea id="d-notes" rows="3" placeholder="Recruiter name, next step, date"></textarea>
+      </label>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-head">
+        <h3 class="kicker">Cover letter</h3>
+        <span class="wc" id="d-wc"></span>
+      </div>
+      <p class="muted small" id="d-letter-note" hidden>The letter still has notes in [square brackets]. Replace them before you send it.</p>
+      <textarea id="d-letter" rows="16" spellcheck="true" aria-label="Cover letter"></textarea>
+      <div class="d-row">
+        <button type="button" class="btn ghost" id="d-reset-letter">Start again from my template</button>
+        <button type="button" class="btn ghost" id="d-copy-letter">Copy letter</button>
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <h3 class="kicker">Answers</h3>
+      <div class="answers" id="d-answers"></div>
+    </section>
+
+    <section class="d-sec">
+      <h3 class="kicker">From the advert</h3>
+      <p class="snippet" id="d-snippet"></p>
+    </section>
+  </div>
+  <footer class="d-foot">
+    <a class="btn ghost" id="d-view" target="_blank" rel="noopener">View advert</a>
+    <button type="button" class="btn primary big" id="d-apply">Copy letter and apply</button>
+  </footer>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
