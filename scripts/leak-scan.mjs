@@ -36,9 +36,15 @@ export function publishedFiles(root = ROOT) {
 }
 
 // Tracked files deleted from the working tree (git will not publish their current state).
+// Covers both unstaged deletions (gone from the working tree) and staged ones (gone from the index
+// but still in HEAD). Either way the last committed content can still be pushed unchecked.
 export function deletedFiles(root = ROOT) {
-  const out = execFileSync('git', ['ls-files', '-z', '--deleted'], { cwd: root, encoding: 'utf8' });
-  return new Set(out.split('\0').filter(Boolean));
+  const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const out = new Set(git(['ls-files', '-z', '--deleted']));
+  let hasHead = true;
+  try { execFileSync('git', ['rev-parse', '--verify', '-q', 'HEAD'], { cwd: root, stdio: 'ignore' }); } catch { hasHead = false; }
+  if (hasHead) for (const f of git(['diff', '--cached', '--name-only', '-z', '--diff-filter=D', '--no-renames', 'HEAD'])) out.add(f);
+  return out;
 }
 
 const DOCUMENT_RE = /\.(pdf|docx?|odt|rtf|pages)$/i;

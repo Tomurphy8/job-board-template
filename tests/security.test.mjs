@@ -154,3 +154,20 @@ test('publicData drops private pay fields, including carried-forward ones', asyn
   assert.equal(j.belowFloor, undefined);
   assert.deepEqual(j.scoreReasons, ['Title match']);
 });
+
+test('deletedFiles reports staged and unstaged deletions', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { deletedFiles } = await import('../scripts/leak-scan.mjs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'leak-'));
+  const g = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+  g('init', '-q'); g('config', 'user.email', 'a@example.com'); g('config', 'user.name', 'A');
+  writeFileSync(join(dir, 'staged.txt'), 'x'); writeFileSync(join(dir, 'unstaged.txt'), 'y');
+  g('add', '.'); g('commit', '-q', '-m', 'init');
+  g('rm', '-q', '--cached', 'staged.txt');
+  execFileSync('rm', [join(dir, 'unstaged.txt')]);
+  const d = deletedFiles(dir);
+  assert.ok(d.has('staged.txt'));
+  assert.ok(d.has('unstaged.txt'));
+});
