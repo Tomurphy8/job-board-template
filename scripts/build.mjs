@@ -10,7 +10,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The public copy of data/jobs.json: internal board keys go, and error text loses any URL (a feed URL can be private).
 export function publicData(data) {
-  const jobs = (data.jobs || []).map(({ _companyKey, ...j }) => j);
+  // Private fields never reach the public file, including fields carried forward from older scans.
+  const PAY_TEXT = /floor|your line|over your|under your|below your|above your/i;
+  const jobs = (data.jobs || []).map(({ _companyKey, highPayReason, belowFloor, ...j }) => ({
+    ...j,
+    ...(Array.isArray(j.scoreReasons) ? { scoreReasons: j.scoreReasons.filter((r) => !PAY_TEXT.test(String(r))) } : {}),
+  }));
   const sourcesFailed = (data.sourcesFailed || []).map((f) => ({ name: f.name, error: String(f.error || '').replace(/https?:\/\/\S+/g, '(link removed)') }));
   return { ...data, sourcesFailed, jobs };
 }

@@ -73,6 +73,8 @@ function main() {
   const files = publishedFiles().filter((f) => (all || !f.startsWith('data/')) && !deleted.has(f));
   let count = 0;
   let unreadable = 0;
+  // A deletion that is not committed yet still publishes the old file, so it counts as a failure.
+  for (const f of deleted) { console.log(`${f}  deleted but not committed: commit the deletion or restore the file`); unreadable++; }
   const skipped = [];
   for (const f of files) {
     const full = join(ROOT, f);

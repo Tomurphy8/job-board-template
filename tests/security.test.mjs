@@ -144,3 +144,13 @@ test('the leak scan flags documents, reports binaries and fails on unreadable fi
   assert.equal(scanFile(join(dir, 'img.bin'), 'img.bin').skipped, 'binary');
   assert.ok(scanFile(join(dir, 'missing.txt'), 'missing.txt').error);
 });
+
+test('publicData drops private pay fields, including carried-forward ones', async () => {
+  const { publicData } = await import('../scripts/build.mjs');
+  const out = publicData({ jobs: [{ id: 'a', title: 'Role', _companyKey: 'k', highPayReason: '£90k over your £60k line', belowFloor: true, scoreReasons: ['Title match', 'Under your pay floor'] }] });
+  const j = out.jobs[0];
+  assert.equal(j._companyKey, undefined);
+  assert.equal(j.highPayReason, undefined);
+  assert.equal(j.belowFloor, undefined);
+  assert.deepEqual(j.scoreReasons, ['Title match']);
+});
