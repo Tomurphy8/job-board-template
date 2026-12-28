@@ -45,7 +45,6 @@ export function fillLetter(template, job = {}, profile = {}) {
 export const hasNotes = (text) => /\[[^\]]{8,}\]/.test(String(text));
 
 export function compNote(job = {}) {
-  if (job.salary && job.belowFloor) return `Pay in the advert: ${job.salary}. That is under the floor you set.`;
   return job.salary
     ? `Pay in the advert: ${job.salary}.`
     : 'No pay in the advert. Ask for the pay range before you name a figure.';
@@ -59,23 +58,4 @@ export function buildAnswers(job, profile = {}) {
     { id: 'salary', label: 'Salary expectation', text: pick('salary'), missing: !pick('salary') },
     { id: 'pay', label: 'Pay in the advert', text: compNote(job), hint: true },
   ];
-}
-
-// Fragment passed to application pages for the autofill userscript. base64url JSON.
-export function encodeKit(obj) {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-export function decodeKit(s) {
-  const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-}
-
-export function applyHref(applyUrl, kit) {
-  const u = String(applyUrl || '').split('#')[0];
-  return `${u}#tjbkit=${encodeKit(kit)}`;
 }

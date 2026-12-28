@@ -91,24 +91,50 @@ export function backoffMs(attempt, { status, retryAfterMs } = {}, rand = Math.ra
 
 const maxRetries = (status) => (status === 429 ? RETRIES_429 : RETRIES);
 
+// A URL taken from a feed, checked before it is fetched: https only, no user or port, and a hostname in
+// `hosts` (exact match, lower case). Returns the normalised URL string, or null when the URL fails a check.
+export function safeFeedUrl(raw, hosts = []) {
+  let u;
+  try { u = new URL(String(raw)); } catch { return null; }
+  const allowed = new Set(hosts.map((h) => String(h).toLowerCase()));
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  return allowed.has(u.hostname.toLowerCase()) ? u.toString() : null;
+}
+
+const MAX_REDIRECTS = 3;
+
+// opts.allowHosts: follow redirects by hand and only to https URLs on those hosts (used for URLs read from feeds).
 async function request(url, opts = {}, parse = 'json') {
+  const { allowHosts, ...fetchOpts } = opts;
+  if (allowHosts && !safeFeedUrl(url, allowHosts)) throw new Error(`blocked URL outside the board: ${redactUrl(url)}`);
   const host = new URL(url).host;
   let lastErr;
   for (let attempt = 0; ; attempt++) {
     try {
       return await withHostSlot(host, async () => {
-        const res = await fetch(url, {
-          ...opts,
-          headers: { 'user-agent': UA, accept: parse === 'json' ? 'application/json' : '*/*', ...(opts.headers || {}) },
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (!res.ok) throw new HttpError(res.status, url, parseRetryAfter(res.headers.get('retry-after')));
-        return parse === 'json' ? res.json() : res.text();
+        let target = url;
+        for (let hop = 0; ; hop++) {
+          const res = await fetch(target, {
+            ...fetchOpts,
+            redirect: allowHosts ? 'manual' : 'follow',
+            headers: { 'user-agent': UA, accept: parse === 'json' ? 'application/json' : '*/*', ...(fetchOpts.headers || {}) },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          });
+          if (allowHosts && res.status >= 300 && res.status < 400) {
+            const next = safeFeedUrl(new URL(res.headers.get('location') || '', target).toString(), allowHosts);
+            if (!next || hop >= MAX_REDIRECTS) throw new Error(`blocked redirect from ${redactUrl(target)}`);
+            target = next;
+            continue;
+          }
+          if (!res.ok) throw new HttpError(res.status, target, parseRetryAfter(res.headers.get('retry-after')));
+          return parse === 'json' ? res.json() : res.text();
+        }
       });
     } catch (err) {
       lastErr = err;
       const status = err.status;
-      // 4xx other than 429 will not improve on retry.
+      // Blocked URLs and 4xx other than 429 will not improve on retry.
+      if (!status && /^blocked /.test(err.message)) break;
       if (status && status !== 429 && status < 500) break;
       if (attempt >= maxRetries(status)) break;
       const wait = backoffMs(attempt, err);

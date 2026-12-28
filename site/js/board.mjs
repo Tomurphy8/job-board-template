@@ -48,8 +48,6 @@ export function normalizeJob(j) {
     sourceType: SOURCE_TYPES.some(([k]) => k === job.sourceType) ? job.sourceType : 'ats',
     salary: job.salary ? String(job.salary) : null,
     highPay: job.highPay === true,
-    highPayReason: job.highPayReason ? String(job.highPayReason) : null,
-    belowFloor: job.belowFloor === true,
     temporary: job.temporary === true,
     payMaxUsd: typeof job.payMaxUsd === 'number' && Number.isFinite(job.payMaxUsd) ? job.payMaxUsd : null,
     postedAt: time(job.postedAt) == null ? null : job.postedAt,

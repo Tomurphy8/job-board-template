@@ -28,13 +28,13 @@ test('related roles stay only when they post high pay', () => {
   const { job } = run({ title: 'Executive Assistant', description: 'Salary: £50,000 - £55,000' });
   assert.equal(job.titleTier, 'adjacent');
   assert.equal(job.highPay, true);
-  assert.match(job.highPayReason, /£55k, over your £45k line/);
+  assert.ok(job.scoreReasons.includes('High pay'));
 });
 
 test('the pay floor lowers the score, or drops the role when the profile says so', () => {
   const low = run({ description: 'Salary £24,000 per annum' }).job;
   const ok = run({ description: 'Salary £34,000 per annum' }).job;
-  assert.ok(low.belowFloor && low.score < ok.score);
+  assert.ok(low.score < ok.score);
   assert.equal(run({ description: 'Salary £24,000 per annum' }, { pay: { currency: 'GBP', floor: 30000, dropBelowFloor: true } }).reason, 'pay');
 });
 

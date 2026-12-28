@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeJob, matchesFilters, sortJobs, sortsFor, migrateFilters, DEFAULT_FILTERS, sinceLastVisit } from '../site/js/board.mjs';
-import { fillLetter, DEFAULT_TEMPLATE, hasNotes, buildAnswers, compNote, encodeKit, decodeKit, applyHref, roleLabel, wordCount } from '../site/js/letter.mjs';
+import { fillLetter, DEFAULT_TEMPLATE, hasNotes, buildAnswers, compNote, roleLabel, wordCount } from '../site/js/letter.mjs';
 import { attachRatings, companyRating } from '../site/js/ratings.mjs';
 import { buildDigest } from '../scripts/telegram-digest.mjs';
 import { NOW, DAY } from './helpers.mjs';
@@ -77,18 +77,11 @@ test('letters: the template fills in the role, employer and name; notes are flag
 });
 
 test('ready answers come from the profile and never invent a value', () => {
-  const a = buildAnswers({ salary: '£30k', belowFloor: false }, { rightToWork: 'British citizen' });
+  const a = buildAnswers({ salary: '£30k' }, { rightToWork: 'British citizen' });
   assert.equal(a.find((x) => x.id === 'rtw').text, 'British citizen');
   assert.equal(a.find((x) => x.id === 'notice').missing, true);
   assert.match(compNote({}), /Ask for the pay range/);
-  assert.match(compNote({ salary: '£20k', belowFloor: true }), /under the floor/);
-});
-
-test('apply kit: round trip through the URL fragment', () => {
-  const kit = { coverLetter: 'Hello £ world', title: 'Clerk' };
-  assert.deepEqual(decodeKit(encodeKit(kit)), kit);
-  const href = applyHref('https://jobs.example.com/1#old', kit);
-  assert.ok(href.startsWith('https://jobs.example.com/1#tjbkit='));
+  assert.equal(compNote({ salary: '£20k' }), 'Pay in the advert: £20k.');
 });
 
 test('ratings: switched-off sources lose values and links', () => {

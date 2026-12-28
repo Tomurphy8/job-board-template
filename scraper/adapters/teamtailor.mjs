@@ -1,4 +1,4 @@
-import { getJson, getText } from '../lib/http.mjs';
+import { getJson, getText, safeFeedUrl } from '../lib/http.mjs';
 import { stripHtml, toIso } from '../lib/text.mjs';
 
 // Teamtailor's public feed (jobs.json) is a JSON Feed: it carries the title, URL, date and body,
@@ -12,8 +12,8 @@ function placeString(place) {
   return [a.addressLocality, a.addressRegion === 'Europe' ? null : a.addressRegion, a.addressCountry].filter(Boolean).join(', ');
 }
 
-async function pageDetail(url) {
-  const html = await getText(url);
+async function pageDetail(url, hosts) {
+  const html = await getText(url, { allowHosts: hosts });
   const out = { location: '', workplace: '', remote: null, postedAt: null, applyUrl: null };
   const ld = html.match(LD_RE);
   if (ld) {
@@ -34,18 +34,20 @@ async function pageDetail(url) {
     else if (!out.workplace) out.workplace = 'onsite';
   }
   const apply = html.match(/href="([^"]*\/jobs\/\d+[^"]*\/applications\/new[^"]*)"/i);
-  if (apply) out.applyUrl = new URL(apply[1], url).toString();
+  if (apply) out.applyUrl = safeFeedUrl(new URL(apply[1], url).toString(), hosts);
   return out;
 }
 
 export async function fetchTeamtailor(c, { titleMatch }) {
   const host = c.host || `${c.slug}.teamtailor.com`;
+  // Job page fetches stay on this board: its own host or its teamtailor.com subdomain.
+  const hosts = [host, `${c.slug}.teamtailor.com`];
   const feed = await getJson(`https://${host}/jobs.json`);
-  const matched = (feed.items || []).filter((j) => j.url && titleMatch(j.title));
+  const matched = (feed.items || []).filter((j) => titleMatch(j.title)).map((j) => ({ ...j, url: safeFeedUrl(j.url, hosts) })).filter((j) => j.url);
   const out = [];
   for (const j of matched) {
     let detail = { location: '', workplace: '', remote: null, postedAt: null, applyUrl: null };
-    try { detail = await pageDetail(j.url); } catch { /* keep the listing, let the location filter drop it */ }
+    try { detail = await pageDetail(j.url, hosts); } catch { /* keep the listing, let the location filter drop it */ }
     const id = String(j.id || j.url).split('/').pop();
     out.push({
       externalId: `${c.slug}:${id}`,

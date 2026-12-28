@@ -14,29 +14,14 @@ import { PROBES, discoverBoard } from './lib/discover.mjs';
 import { pool } from './lib/http.mjs';
 import { loadProfile, buildMatchers, searchTerms, ROOT } from './lib/profile.mjs';
 import { buildLocationRules } from './lib/location.mjs';
-import { ATS, companyKey } from './run.mjs';
+import { ATS } from './run.mjs';
+import { validateShape, companyKey } from './lib/companies.mjs';
 
 const FILE = path.join(ROOT, 'companies.json');
 const HEALTH = path.join(ROOT, 'data', 'board-health.json');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.length ? v.join('=') : true]; }));
 
-// Problems with one companies.json entry, as strings. Empty means the shape is valid.
-export function validateShape(c) {
-  const errs = [];
-  if (!c.name || typeof c.name !== 'string') errs.push('name');
-  if (!ATS[c.ats]) errs.push(`ats "${c.ats}"`);
-  if (c.ats === 'rss') {
-    if (!/^https:\/\//.test(c.url || '')) errs.push('rss needs an https url');
-  } else if (c.ats === 'workday') {
-    if (!(c.tenant && c.wd && c.site)) errs.push('workday needs tenant, wd, site');
-  } else if (!c.slug || typeof c.slug !== 'string') errs.push('slug');
-  if (c.sector !== undefined && typeof c.sector !== 'string') errs.push('sector must be text');
-  if (c.tier !== undefined && ![1, 2].includes(c.tier)) errs.push('tier must be 1 or 2');
-  if (c.region && c.region !== 'eu') errs.push(`region "${c.region}"`);
-  // host is a custom ATS careers domain (Teamtailor). Public DNS names only: no IPs, ports, paths or localhost.
-  if (c.host !== undefined && !(typeof c.host === 'string' && /^(?=.{4,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i.test(c.host) && !/(^|\.)localhost$|\.(local|internal)$/i.test(c.host))) errs.push(`host "${c.host}"`);
-  return errs;
-}
+export { validateShape };
 
 // Title and location tests from the profile, so "matching" means what the daily scan keeps.
 export function relevanceFor(profile) {

@@ -55,7 +55,8 @@ export async function fetchWorkday(c, { titleMatch, searches = [] }) {
     if (!p.externalPath || seen.has(p.externalPath) || !titleMatch(p.title)) continue;
     seen.add(p.externalPath);
     let info = {};
-    try { info = (await getJson(`${base}${p.externalPath}`)).jobPostingInfo || {}; } catch { /* list data only */ }
+    // externalPath comes from the feed, so the detail fetch is held to the tenant's own host.
+    try { info = (await getJson(`${base}${p.externalPath}`, { allowHosts: [`${tenant}.${wd}.myworkdayjobs.com`] })).jobPostingInfo || {}; } catch { /* list data only */ }
     const location = [info.location || p.locationsText, ...(info.additionalLocations || []), info.country?.descriptor].filter(Boolean).join('; ');
     const url = info.externalUrl || `https://${tenant}.${wd}.myworkdayjobs.com/en-US/${site}${p.externalPath}`;
     out.push({

@@ -1,4 +1,4 @@
-// 0 to 100 fit score. Covered by tests/scan.test.mjs.
+// 0 to 100 fit score. Covered by tests/scan.test.mjs. Reason text is published, so it never names a pay line.
 //   Title       35 (main title), 30 (other name for it), 25 (a title for one sector), 20 (kept for high pay)
 //   Location    20 for priority 1, then 16, 12, 8; 3 for "Elsewhere"
 //   Sector      the sector's points from the profile (0 to 15)
@@ -20,7 +20,7 @@ export function scoreJob(job, profile, { now = Date.now() } = {}) {
   let score = 0;
   const { titleTier, loc, sector, sectorPoints = 0, description = '', title = '', postedAt, pay = {}, signals = {}, tier = 0, aggregator = false, preferred = false } = job;
 
-  if (pay.highPay) { score += 8; reasons.push(pay.highPayReason); }
+  if (pay.highPay) { score += 8; reasons.push('High pay'); }
   score += TITLE_POINTS[titleTier] ?? 0;
   if (TITLE_REASON[titleTier]) reasons.push(TITLE_REASON[titleTier]);
 
@@ -35,7 +35,7 @@ export function scoreJob(job, profile, { now = Date.now() } = {}) {
 
   if (pay.payMax) {
     score += 3;
-    if (pay.belowFloor) { score -= 10; reasons.push('Posted pay is under your floor'); }
+    if (pay.belowFloor) score -= 10; // no reason text: it would publish the floor
     else if (profile.pay.floor) score += 5;
   }
 

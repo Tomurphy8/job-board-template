@@ -26,7 +26,7 @@ export function payVerdict(payMax, currency, pay = {}) {
   const floor = lineIn(pay.floor, pay.currency, currency);
   if (high && payMax >= high) {
     out.highPay = true;
-    out.highPayReason = `Posted pay up to ${fmtK(payMax, currency)}, over your ${fmtK(high, currency)} line`;
+    out.highPayReason = `Posted pay up to ${fmtK(payMax, currency)}, over your ${fmtK(high, currency)} line`; // --explain only, never published
   }
   if (floor && payMax < floor) out.belowFloor = true;
   return out;

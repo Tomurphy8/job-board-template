@@ -6,7 +6,8 @@
 //   node scripts/leak-scan.mjs "Jo Bloggs" "Acme"    built-in checks plus your own words (case is ignored)
 //   LEAK_TERMS="Jo Bloggs,Acme" node scripts/leak-scan.mjs
 //   --all also scans data/ (scan results hold employers' own contact details, so it is skipped by default)
-// Exit code 1 when anything is found. Made-up examples (example.com, "Alex Example") pass.
+// Exit code 1 when anything is found, or when a tracked file cannot be read. PDF and Word files count as
+// possible leaks (a CV is the usual one). Made-up examples (example.com, "Alex Example") pass.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,10 +28,28 @@ export const CHECKS = [
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
 ];
 
-// Files git would publish: tracked files plus new files that .gitignore does not exclude.
+// Files git would publish: tracked files plus new files that .gitignore does not exclude. NUL-separated,
+// so names with spaces, quotes or new lines come through whole.
 export function publishedFiles(root = ROOT) {
-  const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' });
-  return out.split('\n').filter(Boolean);
+  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' });
+  return [...new Set(out.split('\0').filter(Boolean))];
+}
+
+// Tracked files deleted from the working tree (git will not publish their current state).
+export function deletedFiles(root = ROOT) {
+  const out = execFileSync('git', ['ls-files', '-z', '--deleted'], { cwd: root, encoding: 'utf8' });
+  return new Set(out.split('\0').filter(Boolean));
+}
+
+const DOCUMENT_RE = /\.(pdf|docx?|odt|rtf|pages)$/i;
+
+// One file's verdict: { hits, skipped, error }. Pure apart from the read, so it is testable.
+export function scanFile(path, rel, terms = []) {
+  if (DOCUMENT_RE.test(rel)) return { hits: [{ label: 'document file (CV?)', match: rel, index: 0 }] };
+  let buf;
+  try { buf = readFileSync(path); } catch (e) { return { error: e.code || e.message }; }
+  if (buf.includes(0)) return { skipped: 'binary' };
+  return { hits: scanText(buf.toString('utf8'), terms) };
 }
 
 export function scanText(text, terms = []) {
@@ -50,20 +69,27 @@ function main() {
   const argv = process.argv.slice(2);
   const all = argv.includes('--all');
   const terms = [...argv.filter((a) => a !== '--all'), ...String(process.env.LEAK_TERMS || '').split(',')].map((s) => s.trim()).filter(Boolean);
-  const files = publishedFiles().filter((f) => all || !f.startsWith('data/'));
+  const deleted = deletedFiles();
+  const files = publishedFiles().filter((f) => (all || !f.startsWith('data/')) && !deleted.has(f));
   let count = 0;
+  let unreadable = 0;
+  const skipped = [];
   for (const f of files) {
-    let text;
-    try { text = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }
-    if (text.includes('\u0000')) continue; // binary
-    for (const h of scanText(text, terms)) {
-      const line = text.slice(0, h.index).split('\n').length;
+    const full = join(ROOT, f);
+    const r = scanFile(full, f, terms);
+    if (r.error) { console.log(`${f}  could not be read (${r.error})`); unreadable++; continue; }
+    if (r.skipped) { skipped.push(`${f} (${r.skipped})`); continue; }
+    const text = r.hits.length && !DOCUMENT_RE.test(f) ? readFileSync(full, 'utf8') : '';
+    for (const h of r.hits) {
+      const line = text ? text.slice(0, h.index).split('\n').length : 1;
       console.log(`${f}:${line}  ${h.label}: ${h.match}`);
       count++;
     }
   }
-  console.log(count ? `\n${count} possible leaks in ${files.length} files. Fix them before you push.` : `No leaks found in ${files.length} files.`);
-  process.exit(count ? 1 : 0);
+  if (skipped.length) console.log(`Skipped ${skipped.length} binary files (check them by hand): ${skipped.join(', ')}`);
+  if (unreadable) console.log(`${unreadable} files could not be read. The scan cannot vouch for them.`);
+  console.log(count || unreadable ? `\n${count} possible leaks in ${files.length} files. Fix them before you push.` : `No leaks found in ${files.length} files.`);
+  process.exit(count || unreadable ? 1 : 0);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

@@ -19,6 +19,7 @@ import { scoreJob } from './lib/score.mjs';
 import { hashId, normCompany, normTitle, snippet, dedash } from './lib/text.mjs';
 import { applyHistory, updateLedger, newCounts, updateHealth } from './lib/history.mjs';
 import { runWatchlist } from './watchlist.mjs';
+import { validateShape, companyKey, ATS_NAMES } from './lib/companies.mjs';
 import { fetchGreenhouse } from './adapters/greenhouse.mjs';
 import { fetchLever } from './adapters/lever.mjs';
 import { fetchAshby } from './adapters/ashby.mjs';
@@ -66,25 +67,29 @@ async function readJson(path, fallback) {
   try { return JSON.parse(await readFile(path, 'utf8')); } catch { return fallback; }
 }
 
-// companies.json when present, else companies.example.json.
+export { companyKey, ATS_NAMES };
+
+// companies.json when present, else companies.example.json. Entries that fail the shape check are skipped
+// and listed in `invalid`, so a bad host or slug never reaches a fetch.
 export async function loadCompanies(root = ROOT) {
   const full = join(root, 'companies.json');
   const file = existsSync(full) ? full : join(root, 'companies.example.json');
   const raw = await readJson(file, []);
   const list = Array.isArray(raw) ? raw : raw?.companies || [];
   const valid = [];
+  const invalid = [];
   const seen = new Set();
-  for (const c of list) {
-    const ats = String(c?.ats || '').toLowerCase();
-    if (!c?.name || (!c?.slug && !c?.tenant && !c?.url) || !ATS[ats]) continue;
-    const key = companyKey({ ...c, ats });
+  for (const c0 of list) {
+    const c = c0 && typeof c0 === 'object' ? { ...c0, ats: String(c0.ats || '').toLowerCase() } : c0;
+    const errs = validateShape(c);
+    if (errs.length || !ATS[c.ats]) { invalid.push({ name: c?.name || '(no name)', errors: errs }); continue; }
+    const key = companyKey(c);
     if (seen.has(key)) continue;
     seen.add(key);
-    valid.push({ ...c, ats });
+    valid.push(c);
   }
-  return { companies: valid, file };
+  return { companies: valid, invalid, file };
 }
-export const companyKey = (c) => `${c.ats}:${String(c.slug || c.tenant || c.url).toLowerCase()}${c.site ? `:${c.site}` : ''}`;
 
 // Some boards send UTF-8 bytes decoded as Latin-1; repair or drop the debris.
 function cleanText(s) {
@@ -178,9 +183,8 @@ export function processJob(raw, ctx, now = Date.now(), sectorOf = () => null) {
     payMax: pay.payMax,
     payCurrency: pay.payCurrency,
     payMaxUsd: pay.payMaxUsd,
+    // The pay floor and the high-pay line stay private: only the neutral flag is published.
     highPay: pay.highPay,
-    highPayReason: pay.highPayReason,
-    belowFloor: pay.belowFloor,
     descriptionSnippet: snippet(description, 600),
     keywords: scored.keywords,
     score: scored.score,
@@ -240,8 +244,9 @@ async function main() {
   const prevHealth = await readJson(HEALTH, {});
   const keyOf = (j) => `${normCompany(j.company)}|${normTitle(j.title)}`;
 
-  const { companies: allCompanies, file } = await loadCompanies();
+  const { companies: allCompanies, invalid, file } = await loadCompanies();
   console.log(`companies: ${allCompanies.length} from ${file.replace(`${ROOT}/`, '')}`);
+  for (const bad of invalid) console.warn(`skipped invalid entry ${bad.name}: ${bad.errors.join(', ')}`);
   const companies = allCompanies.filter((c) => wanted(c.ats, ATS[c.ats].label));
   const env = process.env;
   const adapterCtx = { titleMatch: ctx.titleMatch, searches: ctx.terms, terms: ctx.terms, places: ctx.places, profile, env };

@@ -1,4 +1,4 @@
-import { fillLetter, DEFAULT_TEMPLATE, hasNotes, buildAnswers, wordCount, applyHref, compNote } from './js/letter.mjs';
+import { fillLetter, DEFAULT_TEMPLATE, hasNotes, buildAnswers, wordCount, compNote } from './js/letter.mjs';
 import { load, save, announceSync, STATUSES } from './js/store.mjs';
 import { buildBookmarklet } from './js/bookmarklet.mjs';
 import {
@@ -285,7 +285,7 @@ function newBadge(job) {
 }
 
 function highPayBadge(job) {
-  return job.highPay ? h('span', { class: 'tag tag-pay', title: job.highPayReason || '', text: 'High pay' }) : null;
+  return job.highPay ? h('span', { class: 'tag tag-pay', text: 'High pay' }) : null;
 }
 function closingBadge(job) {
   if (!job.closesAt) return null;
@@ -570,11 +570,12 @@ function wireDrawer() {
     if (!target) return;
     const coverLetter = $('#d-letter').value;
     if (hasNotes(coverLetter)) toast('The letter still has notes in [square brackets]. Edit them before you send it.');
-    const kit = { coverLetter, jobTitle: job.title, company: job.company };
-    save('lastKit', { ...kit, at: new Date().toISOString(), url: target });
+    // The letter reaches the autofill script through the board's own sync, bound to the form's host.
+    // Nothing goes in the form's URL.
+    save('lastKit', { coverLetter, jobTitle: job.title, company: job.company, host: new URL(target).hostname, at: new Date().toISOString() });
     announceSync();
     const copied = await copyText(coverLetter);
-    window.open(applyHref(target, kit), '_blank', 'noopener');
+    window.open(target, '_blank', 'noopener');
     if (!state.tracker[job.id]) setStatus(job, 'saved');
     toast(copied ? 'Letter copied. Form opened in a new tab.' : 'Form opened in a new tab.', {
       label: 'Mark as applied',

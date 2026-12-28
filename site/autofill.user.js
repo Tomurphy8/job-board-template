@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Job board autofill
 // @namespace    personal-job-board
-// @version      1.1.0
+// @version      1.2.0
 // @description  Fills job application forms from your job board profile. You review and submit.
 // @match        https://__SITE_HOST__/*
 // @match        http://localhost/*
@@ -40,7 +40,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const KIT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
   // GM4 and GM3 storage APIs, whichever the manager provides.
@@ -57,15 +57,26 @@
     } catch { /* storage unavailable */ }
   };
 
+  // The board's own host, stamped by scripts/build.mjs. Unstamped, it matches nothing, so nothing syncs.
+  const SITE_HOST = '__SITE_HOST__';
+  const LOCAL_BUILD = SITE_HOST === 'localhost';
+  const ATS_HOST_RE = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|recruitee\.com|personio\.(de|com)|myworkdayjobs\.com|myworkdaysite\.com|teamtailor\.com|pinpointhq\.com|bamboohr\.com|gem\.com|breezy\.hr|rippling\.com)$/i;
+  const isLocalHost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const onBoardSite = !ATS_HOST_RE.test(location.hostname)
+    && !!document.querySelector('meta[name="tjbkit-site"]')
+    && (LOCAL_BUILD ? isLocalHost : location.protocol === 'https:' && location.host === SITE_HOST);
+
   // ---------- On the job board site: copy profile, CV and last kit into script storage ----------
-  // localhost is matched for local testing, so the meta tag is the real gate.
-  if (document.querySelector('meta[name="tjbkit-site"]')) {
+  // This is the only way data reaches the script. A page elsewhere cannot set the profile or the letter.
+  if (onBoardSite) {
     const read = (k) => { try { return JSON.parse(localStorage.getItem(`tjb.${k}`)); } catch { return null; } };
     const sync = async () => {
       await gmSet('profile', read('profile') || {});
       await gmSet('cv', read('cv'));
       const kit = read('lastKit');
-      if (kit) await gmSet('lastKit', kit);
+      if (kit && typeof kit.coverLetter === 'string' && typeof kit.host === 'string') {
+        await gmSet('lastKit', { coverLetter: kit.coverLetter.slice(0, 5000), jobTitle: String(kit.jobTitle || ''), company: String(kit.company || ''), host: kit.host.toLowerCase(), at: String(kit.at || '') });
+      }
     };
     sync();
     window.addEventListener('tjbkit:sync', sync);
@@ -73,27 +84,16 @@
     window.dispatchEvent(new CustomEvent('tjbkit:ready'));
     return;
   }
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  if (isLocalHost) return;
 
   // ---------- On application forms ----------
-  const decodeKit = (s) => {
-    try {
-      const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
-      const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    } catch { return null; }
+  // A letter is used only on the host it was made for. Greenhouse and Lever serve one form on several hosts.
+  const HOST_FAMILY = [/^(boards|job-boards)(\.eu)?\.greenhouse\.io$/, /^jobs(\.eu)?\.lever\.co$/];
+  const kitHostOk = (kitHost, here) => {
+    const a = String(kitHost || '').toLowerCase();
+    const b = String(here || '').toLowerCase();
+    return !!a && (a === b || HOST_FAMILY.some((re) => re.test(a) && re.test(b)));
   };
-
-  async function captureKitFromHash() {
-    const m = location.hash.match(/tjbkit=([A-Za-z0-9_-]+)/);
-    if (!m) return;
-    const kit = decodeKit(m[1]);
-    if (kit && typeof kit.coverLetter === 'string') {
-      await gmSet('lastKit', { coverLetter: kit.coverLetter.slice(0, 5000), jobTitle: String(kit.jobTitle || ''), company: String(kit.company || ''), at: new Date().toISOString(), url: location.href.split('#')[0] });
-    }
-    // Drop the fragment so the letter does not sit in the address bar.
-    history.replaceState(history.state, '', location.href.replace(/#?tjbkit=[A-Za-z0-9_-]+/, '').replace(/#$/, ''));
-  }
 
   function allFields(root = document, out = []) {
     root.querySelectorAll('input, textarea, select').forEach((el) => out.push(el));
@@ -183,7 +183,7 @@
     const profile = (await gmGet('profile', {})) || {};
     const cv = await gmGet('cv', null);
     const kit = await gmGet('lastKit', null);
-    const kitFresh = kit && Date.now() - Date.parse(kit.at || 0) < KIT_MAX_AGE_MS;
+    const kitFresh = kit && Date.now() - Date.parse(kit.at || 0) < KIT_MAX_AGE_MS && kitHostOk(kit.host, location.hostname);
     const letter = kitFresh ? kit.coverLetter : '';
     const values = { ...profile, fullName: [profile.firstName, profile.lastName].filter(Boolean).join(' ') };
 
@@ -308,7 +308,6 @@
     document.body.appendChild(host);
   }
 
-  captureKitFromHash();
   mountButton();
   // Single-page ATS apps render the form late.
   let tries = 0;
